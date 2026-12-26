@@ -1,0 +1,23 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>AOD Studio 1.21.0 · 操作说明</title>
+<style>body{margin:auto;padding:4% 6%;max-width:820px;color:#17334b;font:17px/1.8 "Microsoft YaHei",sans-serif}header{background:#092445;color:white;padding:24px 32px;border-radius:16px}h1{margin:0;font-size:36px}header b{color:#63e2dc}h2{border-bottom:2px solid #cee4ec;margin-top:32px;font-size:22px}aside{background:#fff4dc;border-left:5px solid #da8524;padding:14px;margin:20px 0}code{color:#046275}footer{margin-top:40px;color:#496880}li{margin:8px 0}@media print{h2{break-after:avoid}header{color:black}}</style>
+<header><b>HAO LAB　/　GSCAEP　　 WINDOWS x64</b><h1>AOD Studio　1.21.0</h1>一维重排列工作台　·　操作说明</header>
+<aside>启动重排列和试播会输出射频。首次实机验证请断开功放，核实通道、负载、量程和触发接线。原版内核会将 X1 配为低电平输出，请确认没有其他设备驱动 X1。按 Esc 请求停止，现场仍需确认输出已关断。</aside>
+<h2>01　安装与启动</h2>
+请按仓库 README 安装 SDK 并编译本地库。安装 64 位 CPython 3.10 或更高版本，包含 Tcl/Tk，确保 python 或 py -3 可用。使用 Windows 10/11 x64、.NET Framework 4.8，原版重排需要 AVX2。实机另装 Spectrum 驱动，使用 PCO 时安装对应相机 SDK。双击 <code>studio\run.cmd</code>，保留同目录文件。启动器调用本机 Python，原脚本入口 <code>run.cmd</code> 仍可用。启动后核对方案和设备，载入方案不会自动发起实验。
+<h2>02　阵列与保存</h2>
+<ol><li>在「阵列管理」选择方案。公开版从空方案开始，示例配置为合成等幅数据。可新建方案并设为默认，各方案可以有同名阵列。</li>
+<li>双击阵列载入编辑，核对采样率、各通道频率、幅度、相位、量程后生成静态波形。编辑、保存设置不会自动替换正在播放的波形。播放时也可打开波形分析，核对所选文件和当前输出来源。</li>
+<li>单独重排列可只保存初态和重排列设置。迁移请先保存再导出完整 .aodproject，单阵列导出请一起保留 BIN 和 static.json。同方案覆盖前核对名称与路径。</li></ol>
+<h2>03　均匀化与光移修正</h2>
+光强检查热力图显示相机测量值，未乘光移系数。均匀化启用修正后，反馈使用相机光强乘系数。先按旧系数完成均匀化，测量各位置相对参考的光移。打开「算法参数与光强修正系数」→「用本轮光移修正」，核对频率与旧系数，首次未使用修正时先全部置 1。按频率顺序粘贴同单位、同号、非零的光移列或矩阵。
+<p><b>新系数 = 旧有效系数 × |本轮光移|，再除以所有乘积的最小值。</b> 例如旧值 [1, 2]，光移 [−2, −3]，结果 [1, 3]。无需输入光强。点击「写入系数表」，预览、应用，再运行均匀化。每轮只修正一次。频点改变后核对插值或拟合结果。</p>
+<h3>查看光强照片和热力图</h3><p>在图中滚动滚轮打开快照，继续滚动即可缩放。切换图像时沿用同一个窗口。快照窗口内可按住左键拖动，双击复位。查看实时画面时，快照只显示打开或再次选取时的数据。</p><h2>04　重排列与定向搬运</h2>
+<ol><li>先检查初态、目标数、算法、移动时间和清空等待，准备对应波形库。可用虚拟装载检查路线。定向搬运需要连续模式，添加目标静态阵列并预计算，检查频率曲线，勾选重排列后执行一维定向搬运。</li>
+<li>在重排列页选择装载来源、触发方式与运行模式。启动后维持初态。PyBSI 外部模式下 F1 为搬运前，F2 为搬运后，F3 按实验定义。确认共享内存、偏移及占据顺序。F1 数据就绪后拉高 X0，待本轮发布就绪再拉低 X0 并给 EXT0 上升沿。禁止在 DMA 或移动期间提前发沿。</li>
+<li>首沿重排，之后每个等待步骤给一个上升沿。到达目标后循环保持该阵列，直到下一沿。N 个目标原路返回共 2N+1 沿，独立扫频直返或末沿直接切回共 N+2 沿。直接切回可能引起输出跳变。回到初态后再开始下一轮。</li>
+<li>手动装载可用「提交装载」，软件触发需等待就绪再点击「触发搬运」。试播属于实机操作。步骤回读可能漏掉短暂过程，检查实际功率和时序请用示波器。</li></ol>
+<p>动态居中模式下，点击「恢复连续」，数量和起点均设为 0。每轮按实际装载数排列，不主动舍弃已装载原子。HB5.1 扫描使用 centerAll 计划，参数独立于界面。</p>
+<h2>05　升级、恢复与排错</h2>
+仅使用来源可信且版本匹配的补丁。先导出方案，停止外部时序，保持 X0 低。确认可中断热稳定后关断输出并关闭工作台和相关脚本。解压补丁到单独目录，运行 <code>Update.cmd</code>，选择原 studio 中的 run.cmd。程序会校验文件并备份改动项到 studio 下的 backup_时间 目录，保留用户配置、波形和日志。重启工作台 后查看「帮助 → 关于」，核对初态、量程和时序，恢复保温后等光斑稳定。
+<p>手工回退时同样先停机，将对应备份中的原程序文件复制回 studio，按「新增文件清单.txt」逐项核对并移走本次新增程序文件。保留 wave_sets、configs、results 和 logs。异常退出时先确认硬件状态，再查看 studio\logs 中最新 awg 日志。升级程序不会更新独立的 PyBSI 或局域网服务。</p>
+<footer>© 2026 Hao Lab @ GSCAEP　·　AOD Studio 1.21.0<br>Python、Tcl/Tk、Microsoft .NET、Spectrum 和 PCO 等第三方组件的权利及许可归各自权利人。此版本未经本次实机验收。</footer></html>
